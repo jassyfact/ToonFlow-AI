@@ -1,0 +1,197 @@
+import React, { useState, useEffect } from 'react';
+import { generateScenario, generatePanelImage, verifyCartoon } from './services/geminiService';
+import { CartoonScenario, GeneratedPanel, VerificationResult, WorkflowStage } from './types';
+import { StepIndicator } from './components/StepIndicator';
+import { ScenarioView } from './components/ScenarioView';
+import { CartoonGrid } from './components/CartoonGrid';
+import { VerifierReport } from './components/VerifierReport';
+
+const EXAMPLE_PROMPTS = [
+  "A cat who thinks he is a king ruling over his household",
+  "A robot trying to learn how to drink coffee",
+  "A superhero whose only power is making things slightly damp",
+  "An alien tourist visiting Earth for the pizza"
+];
+
+function App() {
+  const [prompt, setPrompt] = useState('');
+  const [stage, setStage] = useState<WorkflowStage>(WorkflowStage.IDLE);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Data States
+  const [scenario, setScenario] = useState<CartoonScenario | null>(null);
+  const [panels, setPanels] = useState<GeneratedPanel[]>([]);
+  const [verification, setVerification] = useState<VerificationResult | null>(null);
+
+  const startWorkflow = async () => {
+    if (!prompt.trim()) return;
+    
+    // Reset state
+    setError(null);
+    setScenario(null);
+    setPanels([]);
+    setVerification(null);
+    setStage(WorkflowStage.SCENARIO_GENERATING);
+
+    try {
+      // --- Layer 1: Scenario Creation ---
+      const scenarioData = await generateScenario(prompt);
+      setScenario(scenarioData);
+      setStage(WorkflowStage.SCENARIO_COMPLETE);
+
+      // --- Layer 2: Image Generation ---
+      setStage(WorkflowStage.IMAGES_GENERATING);
+      
+      // Initialize panels with loading state
+      const initialPanels: GeneratedPanel[] = scenarioData.panels.map(p => ({
+        id: p.id,
+        imageUrl: '',
+        promptUsed: p.description,
+        loading: true
+      }));
+      setPanels(initialPanels);
+
+      // Sequential Generation with Retry Logic
+      // We process one by one to avoid rate limits and handle individual errors gracefully
+      const generatedImages: string[] = [];
+      
+      for (const panel of scenarioData.panels) {
+        let success = false;
+        let attempts = 0;
+        const maxAttempts = 2;
+
+        while (!success && attempts < maxAttempts) {
+          attempts++;
+          try {
+            const base64Image = await generatePanelImage(
+              panel.description,
+              scenarioData.characterDescription,
+              scenarioData.artStyle
+            );
+            
+            generatedImages.push(base64Image);
+            
+            // Update state immediately for visual feedback
+            setPanels(prev => prev.map(p => 
+              p.id === panel.id ? { ...p, imageUrl: base64Image, loading: false } : p
+            ));
+            
+            success = true;
+          } catch (e: any) {
+            console.warn(`Attempt ${attempts} failed for panel ${panel.id}:`, e);
+            if (attempts === maxAttempts) {
+              // If final attempt fails, we have to abort the flow or show partial
+              // For now, let's throw to stop the process as verification requires all images
+              throw new Error(`Failed to generate Panel ${panel.id} after ${maxAttempts} attempts. Error: ${e.message}`);
+            }
+            // Wait a short delay before retry
+            await new Promise(resolve => setTimeout(resolve, 1500));
+          }
+        }
+      }
+
+      setStage(WorkflowStage.IMAGES_COMPLETE);
+
+      // --- Layer 3: Verification ---
+      setStage(WorkflowStage.VERIFYING);
+      const verifyResult = await verifyCartoon(generatedImages, scenarioData);
+      setVerification(verifyResult);
+      setStage(WorkflowStage.COMPLETE);
+
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "An unexpected error occurred during the workflow.");
+      // Stop loading indicators
+      setPanels(prev => prev.map(p => ({ ...p, loading: false })));
+      setStage(WorkflowStage.IDLE);
+    }
+  };
+
+  const isProcessing = stage !== WorkflowStage.IDLE && stage !== WorkflowStage.COMPLETE;
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto">
+        <header className="text-center mb-12">
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight sm:text-5xl mb-4">
+            ToonFlow <span className="text-indigo-600">AI</span>
+          </h1>
+          <p className="max-w-2xl mx-auto text-xl text-slate-500">
+            A 3-Layer LLM Workflow: Scenario → Projection → Verification
+          </p>
+        </header>
+
+        <StepIndicator stage={stage} />
+
+        {/* Input Section */}
+        <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-8 mb-8">
+          <label htmlFor="prompt" className="block text-sm font-medium text-slate-700 mb-2">
+            What kind of cartoon do you want to create?
+          </label>
+          <div className="flex gap-4">
+            <input
+              type="text"
+              id="prompt"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="e.g. A shy ghost trying to make friends at a party..."
+              disabled={isProcessing}
+              className="flex-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-3 border"
+            />
+            <button
+              onClick={startWorkflow}
+              disabled={isProcessing || !prompt.trim()}
+              className={`inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-lg shadow-sm text-white 
+                ${isProcessing ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500'}
+              `}
+            >
+              {isProcessing ? 'Generating...' : 'Create Cartoon'}
+            </button>
+          </div>
+          
+          <div className="mt-4">
+            <span className="text-xs text-slate-400 font-medium uppercase tracking-wider">Try these:</span>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {EXAMPLE_PROMPTS.map((p, i) => (
+                <button
+                  key={i}
+                  onClick={() => setPrompt(p)}
+                  disabled={isProcessing}
+                  className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 py-1 px-3 rounded-full transition-colors"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="rounded-md bg-red-50 p-4 mb-8 border border-red-200">
+            <div className="flex">
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-red-800">Error</h3>
+                <div className="mt-2 text-sm text-red-700">
+                  <p>{error}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Layer 1 Output */}
+        {scenario && <ScenarioView scenario={scenario} />}
+
+        {/* Layer 2 Output */}
+        {panels.length > 0 && <CartoonGrid panels={panels} />}
+
+        {/* Layer 3 Output */}
+        {verification && <VerifierReport result={verification} />}
+        
+      </div>
+    </div>
+  );
+}
+
+export default App;

@@ -1,0 +1,5 @@
+{
+  "name": "Copy of ToonFlow AI",
+  "description": "A 3-layer LLM workflow for generating and verifying 4-panel cartoons using Google Gemini.",
+  "requestFramePermissions": []
+}
