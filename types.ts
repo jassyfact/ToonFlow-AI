@@ -15,6 +15,7 @@ export interface GeneratedPanel {
   imageUrl: string; // Base64 data URL
   promptUsed: string;
   loading: boolean;
+  isCorrected?: boolean;
 }
 
 export interface VerificationResult {
@@ -35,5 +36,6 @@ export enum WorkflowStage {
   IMAGES_GENERATING = 'IMAGES_GENERATING',
   IMAGES_COMPLETE = 'IMAGES_COMPLETE',
   VERIFYING = 'VERIFYING',
+  CORRECTING = 'CORRECTING',
   COMPLETE = 'COMPLETE',
 }

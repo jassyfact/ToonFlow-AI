@@ -6,9 +6,10 @@ interface StepIndicatorProps {
 }
 
 const steps = [
-  { id: 1, label: "Scenario Creator", activeStages: [WorkflowStage.SCENARIO_GENERATING, WorkflowStage.SCENARIO_COMPLETE, WorkflowStage.IMAGES_GENERATING, WorkflowStage.IMAGES_COMPLETE, WorkflowStage.VERIFYING, WorkflowStage.COMPLETE] },
-  { id: 2, label: "Image Generator", activeStages: [WorkflowStage.IMAGES_GENERATING, WorkflowStage.IMAGES_COMPLETE, WorkflowStage.VERIFYING, WorkflowStage.COMPLETE] },
-  { id: 3, label: "Consistency Verifier", activeStages: [WorkflowStage.VERIFYING, WorkflowStage.COMPLETE] },
+  { id: 1, label: "시나리오 작가", activeStages: [WorkflowStage.SCENARIO_GENERATING, WorkflowStage.SCENARIO_COMPLETE, WorkflowStage.IMAGES_GENERATING, WorkflowStage.IMAGES_COMPLETE, WorkflowStage.VERIFYING, WorkflowStage.CORRECTING, WorkflowStage.COMPLETE] },
+  { id: 2, label: "그림 작가", activeStages: [WorkflowStage.IMAGES_GENERATING, WorkflowStage.IMAGES_COMPLETE, WorkflowStage.VERIFYING, WorkflowStage.CORRECTING, WorkflowStage.COMPLETE] },
+  { id: 3, label: "편집자 (검수)", activeStages: [WorkflowStage.VERIFYING, WorkflowStage.CORRECTING, WorkflowStage.COMPLETE] },
+  { id: 4, label: "수정 작가", activeStages: [WorkflowStage.CORRECTING, WorkflowStage.COMPLETE] },
 ];
 
 export const StepIndicator: React.FC<StepIndicatorProps> = ({ stage }) => {
@@ -21,7 +22,8 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ stage }) => {
           const isActive = step.activeStages.includes(stage);
           const isCurrent = (stage === WorkflowStage.SCENARIO_GENERATING && step.id === 1) ||
                             (stage === WorkflowStage.IMAGES_GENERATING && step.id === 2) ||
-                            (stage === WorkflowStage.VERIFYING && step.id === 3);
+                            (stage === WorkflowStage.VERIFYING && step.id === 3) ||
+                            (stage === WorkflowStage.CORRECTING && step.id === 4);
 
           return (
             <div key={step.id} className="flex flex-col items-center bg-slate-50 px-2">

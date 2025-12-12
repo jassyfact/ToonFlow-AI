@@ -18,7 +18,7 @@ export const VerifierReport: React.FC<VerifierReportProps> = ({ result }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-8 mb-12">
       <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
-        <h3 className="font-semibold text-slate-800">Verification Report (Layer 3)</h3>
+        <h3 className="font-semibold text-slate-800">검증 리포트 (3단계)</h3>
         <span className="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded-full font-medium">Model: gemini-2.5-flash</span>
       </div>
 
@@ -35,16 +35,16 @@ export const VerifierReport: React.FC<VerifierReportProps> = ({ result }) => {
               {result.overallConsistency}
             </div>
             <p className="text-center text-slate-500 text-sm mt-4">
-              Consistency Score
+              일관성 점수
             </p>
           </div>
 
           {/* Right: Analysis Details */}
           <div className="md:w-2/3">
-            <h4 className="font-semibold text-slate-800 mb-2">Analysis Summary</h4>
+            <h4 className="font-semibold text-slate-800 mb-2">분석 요약</h4>
             <p className="text-slate-600 text-sm leading-relaxed mb-6">{result.analysis}</p>
 
-            <h4 className="font-semibold text-slate-800 mb-3">Panel Breakdown</h4>
+            <h4 className="font-semibold text-slate-800 mb-3">컷별 상세 분석</h4>
             <div className="space-y-3">
               {result.panelFeedback.map((pf) => (
                 <div key={pf.panelId} className="flex items-start p-3 bg-slate-50 rounded border border-slate-100 text-sm">
@@ -54,7 +54,7 @@ export const VerifierReport: React.FC<VerifierReportProps> = ({ result }) => {
                     {pf.consistent ? '✓' : '✕'}
                   </div>
                   <div>
-                    <span className="font-medium text-slate-700 mr-2">Panel {pf.panelId}:</span>
+                    <span className="font-medium text-slate-700 mr-2">{pf.panelId}번 컷:</span>
                     <span className="text-slate-600">{pf.comment}</span>
                   </div>
                 </div>

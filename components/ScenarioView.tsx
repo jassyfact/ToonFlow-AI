@@ -9,7 +9,7 @@ export const ScenarioView: React.FC<ScenarioViewProps> = ({ scenario }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
       <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
-        <h3 className="font-semibold text-slate-800">Generated Scenario (Layer 1)</h3>
+        <h3 className="font-semibold text-slate-800">생성된 시나리오 (1단계)</h3>
         <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-medium">Model: gemini-2.5-flash</span>
       </div>
       <div className="p-6">
@@ -17,11 +17,11 @@ export const ScenarioView: React.FC<ScenarioViewProps> = ({ scenario }) => {
           <h2 className="text-2xl font-bold text-slate-900 mb-2">{scenario.title}</h2>
           <div className="flex flex-wrap gap-2 text-sm">
             <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full border border-slate-200">
-              Style: <span className="font-medium text-slate-900">{scenario.artStyle}</span>
+              화풍: <span className="font-medium text-slate-900">{scenario.artStyle}</span>
             </span>
           </div>
           <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-100 text-sm text-amber-900">
-            <span className="font-bold block mb-1">Character Consistency Profile:</span>
+            <span className="font-bold block mb-1">캐릭터 디자인 시트 (일관성 유지용):</span>
             {scenario.characterDescription}
           </div>
         </div>
